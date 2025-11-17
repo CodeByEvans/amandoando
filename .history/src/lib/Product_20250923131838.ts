@@ -1,0 +1,94 @@
+// src/lib/Product.ts
+
+import mongoose, { Schema } from "mongoose";
+import { Product } from "../types/product"; // Assumes you've consolidated your types here
+
+const ProductSchema = new Schema<Product>(
+  {
+    name: {
+      type: String,
+      required: [true, "Product name is required"],
+      trim: true,
+      maxlength: [100, "Product name cannot exceed 100 characters"],
+    },
+    description: {
+      type: String,
+      required: [true, "Product description is required"],
+      maxlength: [1000, "Description cannot exceed 1000 characters"],
+    },
+    price: {
+      type: Number,
+      required: [true, "Product price is required"],
+      min: [0, "Price cannot be negative"],
+    },
+    originalPrice: {
+      type: Number,
+      min: [0, "Original price cannot be negative"],
+    },
+    stock: {
+      type: Number,
+      required: [true, "Stock quantity is required"],
+      min: [0, "Stock cannot be negative"],
+      default: 0,
+    },
+    rating: {
+      type: Number,
+      default: 0,
+    },
+    ratingCount: {
+      type: Number,
+      default: 0,
+    },
+    reviews: {
+      type: Number,
+      default: 0,
+    },
+    category: {
+      type: Schema.Types.ObjectId,
+      ref: "Category",
+      required: true,
+    },
+    tags: [
+      {
+        type: String,
+        trim: true,
+      },
+    ],
+    images: [
+      {
+        type: String,
+        required: true,
+      },
+    ],
+    badge: {
+      type: String,
+    },
+    slug: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    outOfStock: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  {
+    timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform: (doc, ret) => {
+        ret.id = doc._id.toString();
+        // @ts-ignore
+        delete ret._id;
+        // @ts-ignore
+        delete ret.__v;
+      },
+    },
+  }
+);
+
+export default mongoose.models.Product ||
+  mongoose.model<Product>("Product", ProductSchema);

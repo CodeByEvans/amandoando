@@ -1,0 +1,29 @@
+"use client";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { CartProvider } from "@/contexts/cart-context";
+import { FavoritesProvider } from "@/contexts/favorites-context";
+import { ToastProvider } from "@/contexts/toast-context";
+import { AuthProvider } from "@/contexts/auth-context";
+import { ToastContainer } from "@/src/components/toast-container";
+
+export default function Providers({ children }: { children: React.ReactNode }) {
+  const [queryClient] = useState(() => new QueryClient());
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <FavoritesProvider>
+          <CartProvider>
+            <AuthProvider>
+              {children}
+              <ToastContainer />
+            </AuthProvider>
+          </CartProvider>
+        </FavoritesProvider>
+      </ToastProvider>
+    </QueryClientProvider>
+  );
+}

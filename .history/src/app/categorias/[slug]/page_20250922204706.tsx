@@ -1,0 +1,58 @@
+"use client";
+import { useProducts } from "@/src/hooks/useProducts";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useState } from "react";
+
+export default function CategoriaPage() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [selectedTag, setSelectedTag] = useState<string>(
+    searchParams.get("tag") || ""
+  );
+  const [priceRange, setPriceRange] = useState([0, 50]);
+  const [sortBy, setSortBy] = useState("featured");
+
+  const {
+    data: products,
+    isLoading: productsLoading,
+    isError: productsError,
+  } = useProducts();
+
+  if (productsLoading) {
+    return <div>Loading...</div>;
+  }
+
+  if (productsError) {
+    return <div>Error loading products</div>;
+  }
+
+  const filteredProducts =
+    products?.filter((product) => {
+      const matchesTag =
+        !selectedTag || product.tags?.some((tag) => tag.name === selectedTag);
+      const matchesPrice =
+        product.price >= priceRange[0] && product.price <= priceRange[1];
+      return matchesTag && matchesPrice;
+    }) || [];
+
+    const sortedProducts = [...filteredProducts].sort((a, b) => {
+      switch (sortBy) {
+        case "price-low":
+          return a.price - b.price;
+        case "price-high":
+          return b.price - a.price;
+        case "rating":
+          return (b.rating || 0) - (a.rating || 0);
+        default:
+          return 0;
+      }
+
+    const updateURL = (tag: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+        if (tag) {
+            params.set("tag", tag);
+        } else {
+            params.delete("tag");
+        }
+        router.push(`/categorias/${searchParams.get("slug")}?${params.toString()}`);
+}

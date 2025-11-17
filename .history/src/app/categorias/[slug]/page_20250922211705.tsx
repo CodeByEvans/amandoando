@@ -1,0 +1,135 @@
+"use client";
+import { SiteHeader } from "@/src/components/site-header";
+import { Button } from "@/src/components/ui/button";
+import { useCategories } from "@/src/hooks/useCategories";
+import { useProducts } from "@/src/hooks/useProducts";
+import Link from "next/link";
+import { useSearchParams, useRouter, useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+
+export default function CategoriaPage() {
+  const params = useParams();
+  const slug = params.slug;
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [selectedTag, setSelectedTag] = useState<string>(
+    searchParams.get("tag") || ""
+  );
+  const [priceRange, setPriceRange] = useState([0, 50]);
+  const [sortBy, setSortBy] = useState("featured");
+
+  const {
+    data: productResponse,
+    isLoading: productsLoading,
+    isError: productsError,
+  } = useProducts();
+
+  const {
+    data: categories,
+    isLoading: categoriesLoading,
+    isError: categoriesError,
+  } = useCategories();
+
+  useEffect(() => {
+    setSelectedTag(searchParams.get("tag") || "");
+  }, [searchParams]);
+
+  if (productsLoading || categoriesLoading) {
+    return <div>Loading...</div>;
+  }
+
+  if (productsError || categoriesError) {
+    return <div>Error</div>;
+  }
+
+  const products = productResponse?.products || [];
+
+  const filteredProducts =
+    products?.filter((product) => {
+      const matchesTag =
+        !selectedTag || product.tags?.some((tag) => tag.name === selectedTag);
+      const matchesPrice =
+        product.price >= priceRange[0] && product.price <= priceRange[1];
+      return matchesTag && matchesPrice;
+    }) || [];
+
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    switch (sortBy) {
+      case "price-low":
+        return a.price - b.price;
+      case "price-high":
+        return b.price - a.price;
+      case "rating":
+        return (b.rating || 0) - (a.rating || 0);
+      default:
+        return 0;
+    }
+  });
+
+  const category = categories?.find((cat) => cat.slug === slug);
+
+  const updateURL = (tag: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (tag) {
+      params.set("tag", tag);
+    } else {
+      params.delete("tag");
+    }
+    router.push(`/categorias/${searchParams.get("slug")}?${params.toString()}`);
+  };
+
+  const handleTagFilter = (tag: string) => {
+    const newTag = selectedTag === tag ? "" : tag;
+    setSelectedTag(newTag);
+    updateURL(newTag);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50">
+      <SiteHeader />
+      <main className="container mx-auto px-4 py-8">
+        {/* Breadcrumb */}
+        <nav className="text-sm mb-4" aria-label="Breadcrumb">
+          <span>
+            <Link href={"/"}>Inicio</Link>
+          </span>
+          <span className="mx-2">/</span>
+          <span>
+            <Link href={"/categorias"}>Categorías</Link>
+          </span>
+          <span className="mx-2">/</span>
+          <span className="font-medium">{category?.name}</span>
+        </nav>
+        {/* Page Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-gray-800 mb-2">
+            {category?.name}
+          </h1>
+          <p className="text-gray-600">{category?.description}</p>
+        </div>
+
+        <div className="flex flex-col lg:flex-row gap-8">
+          {/* Sidebar Filters */}
+          <div className="lg:w-1/4">
+            <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">
+              <h3 className="text-xl font-semibold mb-4">Filtros</h3>
+
+              {/* Tag Filters */}
+              <div className="mb-6">
+                <h4 className="font-medium text-gray-700 mb-3">Etiquetas</h4>
+                <div className="space-y-2">
+                  {category?.tags?.map((tag) => (
+                    <Button
+                      key={tag.id}
+                      variant={selectedTag === tag.name ? "solid" : "outline"}
+                    ></Button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
